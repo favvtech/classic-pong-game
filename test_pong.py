@@ -19,14 +19,17 @@ from pong import PongGame, Paddle, Ball, FIELD_TOP, FIELD_BOTTOM, SCREEN_WIDTH, 
 
 class TestPongGame(unittest.TestCase):
 
+    # Set up a fresh headless PongGame instance before each test case
     def setUp(self):
         """Initialize a headless PongGame instance before each test."""
         self.game = PongGame(headless=True)
 
+    # Clean up any test-specific state after each test case
     def tearDown(self):
         """Clean up game resources."""
         pass
 
+    # Test paddle vertical velocity updates and court boundary clamping
     def test_paddle_boundaries_and_movement(self):
         """Verify paddle moves vertically with velocity vectors and clamps to court boundaries."""
         paddle = Paddle(x=100, y=300, height=80, speed=10.0)
@@ -61,6 +64,7 @@ class TestPongGame(unittest.TestCase):
         paddle.update()
         self.assertEqual(paddle.velocity_y, 0.0)
 
+    # Test that the ball reflects off the top and bottom court boundaries
     def test_ball_wall_bounce(self):
         """Verify ball velocity vectors reflect upon hitting top and bottom walls."""
         ball = Ball(x=400, y=FIELD_TOP + 10, size=14, base_speed=5.0)
@@ -79,6 +83,7 @@ class TestPongGame(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertLess(ball.velocity_y, 0, "Ball should reflect upwards off bottom wall")
 
+    # Test paddle collision detection, velocity reversal, and speed increase
     def test_ball_paddle_collision_deflection(self):
         """Verify ball reflects off paddle with deflection angle and speed escalation."""
         paddle = Paddle(x=50, y=300, width=20, height=100)
@@ -93,6 +98,7 @@ class TestPongGame(unittest.TestCase):
         self.assertGreater(ball.velocity_x, 0, "Ball should reverse horizontal direction to the right")
         self.assertGreater(ball.speed, initial_speed, "Ball speed should escalate on paddle bounce")
 
+    # Test that crossing left or right screen edges awards points to the opposing player
     def test_scoring_mechanism(self):
         """Verify score increases and ball resets when exiting bounds."""
         self.game.p1_score = 0
@@ -113,6 +119,7 @@ class TestPongGame(unittest.TestCase):
         self.game.update()
         self.assertEqual(self.game.p2_score, 1, "Player 2 score should increment when ball passes left edge")
 
+    # Test saving and loading match scores, paddles, and ball state via JSON
     def test_state_serialization_save_and_load(self):
         """
         Verify the save and load functionality:
@@ -177,12 +184,14 @@ class TestPongGame(unittest.TestCase):
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
 
+    # Test that loading a missing save file fails gracefully with an error message
     def test_load_nonexistent_file(self):
         """Verify load handles missing files cleanly without crashing."""
         success, msg = self.game.load_game("non_existent_file_12345.json")
         self.assertFalse(success)
         self.assertIn("not found", msg)
 
+    # Test that a saved match can be reloaded accurately after closing and relaunching
     def test_persistence_across_relaunch(self):
         """
         Verify that saving, quitting (closing the game), and relaunching a fresh instance

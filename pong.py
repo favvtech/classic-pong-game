@@ -59,6 +59,7 @@ WINNING_SCORE = 11
 class SoundEffects:
     """Generates procedural 8-bit sound effects using the standard library wave module."""
 
+    # Initialize the audio mixer and synthesize all retro sound effects
     def __init__(self, enabled: bool = True):
         self.enabled = enabled
         self.hit_paddle: Optional[pygame.mixer.Sound] = None
@@ -76,6 +77,7 @@ class SoundEffects:
             # Audio device unavailable or disabled
             self.enabled = False
 
+    # Generate an in-memory square-wave tone at the given frequency and duration
     def _generate_tone(self, frequency: float, duration: float, volume: float = 0.25) -> Optional[pygame.mixer.Sound]:
         """Generates a square-wave 8-bit style beep in-memory."""
         sample_rate = 22050
@@ -105,6 +107,7 @@ class SoundEffects:
         except Exception:
             return None
 
+    # Pre-build the paddle, wall, and scoring sound effects
     def _synthesize_sounds(self):
         # Paddle hit: crisp high-mid tone (480Hz, 40ms)
         self.hit_paddle = self._generate_tone(480.0, 0.045, volume=0.22)
@@ -113,14 +116,17 @@ class SoundEffects:
         # Score point: fanfare low-frequency drop (180Hz, 120ms)
         self.score_point = self._generate_tone(180.0, 0.12, volume=0.28)
 
+    # Play the sound effect for a paddle hit
     def play_paddle(self):
         if self.enabled and self.hit_paddle:
             self.hit_paddle.play()
 
+    # Play the sound effect for a wall bounce
     def play_wall(self):
         if self.enabled and self.hit_wall:
             self.hit_wall.play()
 
+    # Play the sound effect when a player scores a point
     def play_score(self):
         if self.enabled and self.score_point:
             self.score_point.play()
@@ -135,6 +141,7 @@ class Paddle(pygame.sprite.Sprite):
     Maintains floating-point position and velocity vectors.
     """
 
+    # Initialize the paddle sprite, dimensions, speed, and starting position
     def __init__(self, x: float, y: float, width: int = 14, height: int = 90,
                  speed: float = 7.0, color: Tuple[int, int, int] = COLOR_WHITE):
         super().__init__()
@@ -158,10 +165,12 @@ class Paddle(pygame.sprite.Sprite):
 
         self._sync_rect()
 
+    # Synchronize the Pygame integer rect with floating-point coordinates
     def _sync_rect(self):
         self.rect.centerx = round(self.pos_x)
         self.rect.centery = round(self.pos_y)
 
+    # Update paddle velocity and position on each frame while clamping to court bounds
     def update(self):
         """Update paddle position based on velocity vector and enforce boundary limits."""
         # Calculate velocity based on currently active keys
@@ -186,6 +195,7 @@ class Paddle(pygame.sprite.Sprite):
 
         self._sync_rect()
 
+    # Reset the paddle to a given vertical position and clear velocity and input flags
     def reset_position(self, y: float):
         self.pos_y = float(y)
         self.velocity_y = 0.0
@@ -193,6 +203,7 @@ class Paddle(pygame.sprite.Sprite):
         self.down_pressed = False
         self._sync_rect()
 
+    # Convert the paddle's position, velocity, and key states to a dictionary for saving
     def to_dict(self) -> Dict[str, Any]:
         """Serialize paddle state to dictionary."""
         return {
@@ -203,6 +214,7 @@ class Paddle(pygame.sprite.Sprite):
             "down_pressed": self.down_pressed
         }
 
+    # Restore the paddle's position, velocity, and key states from a saved dictionary
     def from_dict(self, data: Dict[str, Any]):
         """Deserialize paddle state from dictionary."""
         self.pos_x = float(data.get("pos_x", self.pos_x))
@@ -219,6 +231,7 @@ class Ball(pygame.sprite.Sprite):
     Handles bounce physics, angle deflection off paddles, and speed scaling.
     """
 
+    # Initialize the ball sprite, size, speed bounds, and starting coordinates
     def __init__(self, x: float, y: float, size: int = 14,
                  base_speed: float = 6.0, max_speed: float = 14.0):
         super().__init__()
@@ -238,10 +251,12 @@ class Ball(pygame.sprite.Sprite):
 
         self._sync_rect()
 
+    # Synchronize the Pygame integer rect with floating-point ball coordinates
     def _sync_rect(self):
         self.rect.centerx = round(self.pos_x)
         self.rect.centery = round(self.pos_y)
 
+    # Reset the ball to the center of the court and launch it at the given direction and angle
     def serve(self, direction_x: int = 1, angle_deg: float = 15.0):
         """Serve the ball from center towards direction_x (1=Right, -1=Left)."""
         self.pos_x = SCREEN_WIDTH / 2.0
@@ -253,6 +268,7 @@ class Ball(pygame.sprite.Sprite):
         self.velocity_y = self.speed * math.sin(angle_rad)
         self._sync_rect()
 
+    # Move the ball by its velocity vector, bounce off top/bottom walls, and detect scoring
     def update(self, sfx: Optional[SoundEffects] = None) -> int:
         """
         Updates position using velocity vectors and checks top/bottom wall collisions.
@@ -290,6 +306,7 @@ class Ball(pygame.sprite.Sprite):
 
         return 0
 
+    # Detect paddle impact and compute deflection angle and speed increase
     def handle_paddle_collision(self, paddle: Paddle, is_left_paddle: bool, sfx: Optional[SoundEffects] = None) -> bool:
         """
         Calculates collision and angle deflection against a paddle.
@@ -333,6 +350,7 @@ class Ball(pygame.sprite.Sprite):
 
         return True
 
+    # Convert the ball's coordinates, velocity vector, and speed to a dictionary for saving
     def to_dict(self) -> Dict[str, Any]:
         """Serialize ball state to dictionary."""
         return {
@@ -343,6 +361,7 @@ class Ball(pygame.sprite.Sprite):
             "speed": self.speed
         }
 
+    # Restore the ball's coordinates, velocity vector, and speed from a saved dictionary
     def from_dict(self, data: Dict[str, Any]):
         """Deserialize ball state from dictionary."""
         self.pos_x = float(data.get("pos_x", self.pos_x))
@@ -362,6 +381,7 @@ class PongGame:
     state serialization, and rendering.
     """
 
+    # Initialize the Pygame window, fonts, audio, game state, and sprites
     def __init__(self, headless: bool = False, winning_score: int = WINNING_SCORE,
                  save_file: str = DEFAULT_SAVE_FILE):
         self.headless = headless
@@ -420,12 +440,14 @@ class PongGame:
         if os.path.exists(self.save_file):
             self.show_toast("Saved game found! Press [F6] or [Ctrl+L] to Resume", COLOR_ACCENT, 240)
 
+    # Set an on-screen toast message with a color and frame countdown
     def show_toast(self, message: str, color: Tuple[int, int, int] = COLOR_WHITE, duration_frames: int = 150):
         """Displays an on-screen toast notification."""
         self.toast_message = message
         self.toast_color = color
         self.toast_timer = duration_frames
 
+    # Reset scores, flags, paddles, and ball for a brand new match
     def reset_game(self):
         """Resets the match to a clean initial state."""
         self.p1_score = 0
@@ -444,6 +466,7 @@ class PongGame:
     # -------------------------------------------------------------------------
     # SAVE & LOAD SERIALIZATION (Core Requirement)
     # -------------------------------------------------------------------------
+    # Serialize current scores, match flags, paddles, and ball state to a JSON file
     def save_game(self, filepath: Optional[str] = None) -> Tuple[bool, str]:
         """
         Serializes current match state (scores, paddle positions, ball coordinates/velocities)
@@ -473,6 +496,7 @@ class PongGame:
             self.show_toast(msg, COLOR_ERROR)
             return False, msg
 
+    # Load and restore match scores, paddles, and ball state from a JSON save file
     def load_game(self, filepath: Optional[str] = None) -> Tuple[bool, str]:
         """
         Deserializes match state from a JSON file and restores all coordinates,
@@ -514,6 +538,7 @@ class PongGame:
     # -------------------------------------------------------------------------
     # EVENT HANDLING
     # -------------------------------------------------------------------------
+    # Process Pygame window quit and keyboard input events for both players and controls
     def handle_events(self) -> bool:
         """
         Process keyboard events and window closing.
@@ -577,6 +602,7 @@ class PongGame:
     # -------------------------------------------------------------------------
     # PHYSICS & FRAME TICK UPDATE
     # -------------------------------------------------------------------------
+    # Advance sprite positions, resolve paddle collisions, and check win/score states
     def update(self):
         """Advances physics by one frame update tick."""
         if self.toast_timer > 0:
@@ -620,6 +646,7 @@ class PongGame:
     # -------------------------------------------------------------------------
     # DRAWING & RENDERING
     # -------------------------------------------------------------------------
+    # Draw the court, net, scores, sprites, controls HUD, toast banner, and overlays
     def draw(self):
         """Renders playing field, scores, sprites, HUD, and overlays."""
         self.screen.fill(COLOR_BG)
@@ -707,6 +734,7 @@ class PongGame:
     # -------------------------------------------------------------------------
     # MAIN LOOP
     # -------------------------------------------------------------------------
+    # Run the main 60 FPS event, update, and rendering loop until exit
     def run(self):
         """Starts and maintains the 60 FPS game loop."""
         self.running = True
@@ -728,6 +756,7 @@ class PongGame:
 # -----------------------------------------------------------------------------
 # COMMAND-LINE ENTRY POINT
 # -----------------------------------------------------------------------------
+# Parse command-line arguments and start the Classic Pong game
 def main():
     parser = argparse.ArgumentParser(description="Classic Pong Game (CSE310)")
     parser.add_argument("--headless", action="store_true", help="Run without creating a visible display window (for tests/CI)")
